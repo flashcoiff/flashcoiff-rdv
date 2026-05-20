@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flash Coiff RDV">
+<meta name="theme-color" content="#c9a84c">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>Flash Coiff — Réservation</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+:root {
+  --gold: #c9a84c;
+  --gold-light: #e8c96a;
+  --gold-pale: rgba(201,168,76,0.12);
+  --bg: #0a0812;
+  --bg2: #120f22;
+  --bg3: #1a1535;
+  --card: rgba(255,255,255,0.04);
+  --card-border: rgba(201,168,76,0.2);
+  --green: #6fcf7a;
+  --red: #e07060;
+  --text: #f0e8d0;
+  --text-dim: #7a6a50;
+  --text-mid: #b0a080;
+  --safe-top: env(safe-area-inset-top,0px);
+  --safe-bot: env(safe-area-inset-bottom,0px);
+
+  /* Themes */
+  --theme-accent: #c9a84c;
+  --theme-bg: #0a0812;
+  --theme-card: rgba(255,255,255,0.04);
+  --theme-header: #120f22;
+}
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+body {
+  background: var(--theme-bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  padding-bottom: calc(70px + var(--safe-bot));
+}
+
+/* HEADER */
+.header {
+  background: var(--theme-header);
+  border-bottom: 1px solid var(--card-border);
+  padding: calc(var(--safe-top) + 14px) 20px 14px;
+  position: sticky; top:0; z-index:100;
+  backdrop-filter: blur(20px);
+}
+.header-row { display:flex; align-items:center; justify-content:space-between; }
+.logo { font-family:'Cormorant Garamond',serif; font-size:26px; color:var(--theme-accent); letter-spacing:1px; }
+.logo span { font-size:13px; display:block; font-family:'DM Sans',sans-serif; color:var(--text-mid); letter-spacing:3px; text-transform:uppercase; font-weight:300; }
+.header-btns { display:flex; gap:8px; }
+.icon-btn { background:none; border:1px solid var(--card-border); color:var(--theme-accent); border-radius:10px; padding:7px 12px; font-size:18px; cursor:pointer; transition:all .2s; }
+.icon-btn:active { background:var(--gold-pale); }
+
+/* SCREENS */
+.screen { display:none; padding:16px; }
+.screen.active { display:block; }
+
+/* CARDS */
+.card { background:var(--theme-card); border:1px solid var(--card-border); border-radius:18px; padding:18px; margin-bottom:14px; }
+.card-title { font-family:'Cormorant Garamond',serif; font-size:19px; color:var(--theme-accent); margin-bottom:14px; letter-spacing:0.5px; }
+
+/* FORM ELEMENTS */
+.field { margin-bottom:14px; }
+.field label { display:block; font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--text-dim); margin-bottom:7px; }
+.field input, .field select, .field textarea {
+  width:100%; background:rgba(255,255,255,0.06); border:1px solid rgba(201,168,76,0.25);
+  color:var(--text); border-radius:12px; padding:12px 14px; font-size:15px;
+  font-family:'DM Sans',sans-serif; outline:none; appearance:none; -webkit-appearance:none;
+  transition:border-color .2s;
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color:var(--theme-accent); }
+.field input::placeholder, .field textarea::placeholder { color:var(--text-dim); }
+.field textarea { resize:none; height:80px; }
+.field select {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath fill='%23c9a84c' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 14px center; padding-right:36px;
+}
+.row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+/* NOTE IMPORTANTE */
+.note-box {
+  background:rgba(201,168,76,0.08); border:1px solid rgba(201,168,76,0.35);
+  border-radius:14px; padding:14px 16px; margin-bottom:16px;
+}
+.note-box .note-title { font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--theme-accent); margin-bottom:8px; }
+.note-box p { font-size:14px; color:var(--text); line-height:1.6; }
+.note-box strong { color:var(--theme-accent); }
+
+/* PHOTO UPLOAD */
+.photo-btn {
+  width:100%; background:rgba(255,255,255,0.04); border:1px dashed rgba(201,168,76,0.3);
+  color:var(--text-mid); border-radius:12px; padding:14px; font-family:'DM Sans',sans-serif;
+  font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px;
+  transition:all .2s;
+}
+.photo-btn:active { background:var(--gold-pale); }
+.photo-preview { width:100%; height:140px; object-fit:cover; border-radius:12px; margin-top:10px; display:none; }
+
+/* TIME SLOTS */
+.slots-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:4px; }
+.slot-btn {
+  background:rgba(255,255,255,0.05); border:1px solid rgba(201,168,76,0.2);
+  color:var(--text-mid); border-radius:10px; padding:10px 4px; font-size:14px;
+  font-family:'DM Sans',sans-serif; cursor:pointer; text-align:center; transition:all .2s;
+}
+.slot-btn:hover { border-color:var(--theme-accent); color:var(--text); }
+.slot-btn.selected { background:var(--theme-accent); border-color:var(--theme-accent); color:#0a0812; font-weight:600; }
+.slot-btn.unavailable { background:rgba(255,255,255,0.02); border-color:rgba(255,255,255,0.06); color:rgba(255,255,255,0.15); cursor:not-allowed; text-decoration:line-through; }
+.no-slots { color:var(--text-dim); font-size:14px; text-align:center; padding:20px 0; }
+
+/* SUBMIT BTN */
+.submit-btn {
+  width:100%; background:linear-gradient(135deg, var(--theme-accent), #8a6020);
+  color:#0a0812; border:none; border-radius:14px; padding:16px;
+  font-family:'Cormorant Garamond',serif; font-size:20px; font-weight:700;
+  letter-spacing:1px; cursor:pointer; transition:transform .15s, opacity .15s;
+}
+.submit-btn:active { transform:scale(0.98); opacity:0.85; }
+.submit-btn:disabled { opacity:0.4; cursor:not-allowed; }
+
+/* BOTTOM NAV */
+.bottom-nav {
+  position:fixed; bottom:0; left:0; right:0;
+  padding:10px 20px calc(10px + var(--safe-bot));
+  background:rgba(10,8,18,0.95); border-top:1px solid var(--card-border);
+  backdrop-filter:blur(20px); display:flex; justify-content:space-around; z-index:200;
+}
+.nav-item { display:flex; flex-direction:column; align-items:center; gap:3px; background:none; border:none; color:var(--text-dim); cursor:pointer; font-family:'DM Sans',sans-serif; font-size:10px; letter-spacing:0.5px; padding:4px 12px; border-radius:10px; transition:color .2s; }
+.nav-item.active { color:var(--theme-accent); }
+.nav-icon { font-size:20px; }
+
+/* TOAST */
+.toast { position:fixed; top:calc(var(--safe-top) + 80px); left:50%; transform:translateX(-50%) translateY(-20px); background:var(--green); color:#0a0812; padding:10px 24px; border-radius:30px; font-weight:600; font-size:14px; opacity:0; transition:opacity .25s, transform .25s; z-index:999; pointer-events:none; white-space:nowrap; }
+.toast.error { background:var(--red); color:#fff; }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* MODAL */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:500; display:none; align-items:center; justify-content:center; padding:20px; backdrop-filter:blur(6px); }
+.modal-overlay.open { display:flex; }
+.modal { background:var(--bg2); border:1px solid var(--card-border); border-radius:20px; padding:24px; width:100%; max-width:400px; max-height:80vh; overflow-y:auto; }
+.modal h2 { font-family:'Cormorant Garamond',serif; font-size:22px; color:var(--theme-accent); margin-bottom:18px; }
+.modal-close { float:right; background:none; border:none; color:var(--text-dim); font-size:22px; cursor:pointer; margin-top:-4px; }
+
+/* ADMIN */
+.admin-section { margin-bottom:20px; }
+.admin-section h3 { font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--theme-accent); margin-bottom:12px; }
+.time-range { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.time-range label { font-size:13px; color:var(--text-mid); min-width:50px; }
+.time-range input[type=time] { background:rgba(255,255,255,0.07); border:1px solid rgba(201,168,76,0.3); color:var(--text); border-radius:10px; padding:8px 12px; font-size:14px; font-family:'DM Sans',sans-serif; outline:none; }
+.day-toggle { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+.day-chip { background:rgba(255,255,255,0.05); border:1px solid rgba(201,168,76,0.2); color:var(--text-mid); border-radius:20px; padding:6px 14px; font-size:13px; cursor:pointer; transition:all .2s; }
+.day-chip.active { background:var(--theme-accent); border-color:var(--theme-accent); color:#0a0812; font-weight:600; }
+.blocked-slots { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.blocked-chip { background:rgba(224,112,96,0.15); border:1px solid rgba(224,112,96,0.3); color:var(--red); border-radius:20px; padding:4px 12px; font-size:12px; cursor:pointer; }
+.admin-btn { width:100%; background:var(--gold-pale); border:1px solid var(--theme-accent); color:var(--theme-accent); border-radius:12px; padding:12px; font-family:'DM Sans',sans-serif; font-weight:600; font-size:15px; cursor:pointer; margin-top:8px; transition:all .2s; }
+.admin-btn:active { background:var(--theme-accent); color:#0a0812; }
+
+/* SETTINGS */
+.theme-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px; }
+.theme-option { border:2px solid transparent; border-radius:12px; padding:12px 8px; text-align:center; cursor:pointer; transition:all .2s; }
+.theme-option.selected { border-color:var(--theme-accent); }
+.theme-swatch { width:32px; height:32px; border-radius:50%; margin:0 auto 6px; }
+.theme-name { font-size:11px; color:var(--text-mid); }
+
+/* RESERVATIONS LIST */
+.resa-item { background:rgba(255,255,255,0.03); border:1px solid rgba(201,168,76,0.15); border-radius:12px; padding:12px 14px; margin-bottom:10px; }
+.resa-name { font-weight:600; font-size:15px; color:var(--text); margin-bottom:4px; }
+.resa-detail { font-size:13px; color:var(--text-mid); line-height:1.6; }
+.resa-time { font-size:13px; color:var(--theme-accent); font-weight:600; }
+.resa-delete { float:right; background:none; border:none; color:var(--red); font-size:18px; cursor:pointer; }
+
+/* DATE PICKER */
+.date-nav { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+.date-nav button { background:none; border:1px solid var(--card-border); color:var(--theme-accent); border-radius:8px; padding:6px 14px; font-size:16px; cursor:pointer; }
+.date-nav .date-label { flex:1; text-align:center; font-family:'Cormorant Garamond',serif; font-size:18px; color:var(--text); }
+
+/* CONFIRMATION */
+.confirm-box { background:rgba(111,207,122,0.08); border:1px solid rgba(111,207,122,0.3); border-radius:14px; padding:20px; text-align:center; display:none; }
+.confirm-box.show { display:block; }
+.confirm-box .check { font-size:48px; margin-bottom:10px; }
+.confirm-box h3 { font-family:'Cormorant Garamond',serif; font-size:22px; color:var(--green); margin-bottom:8px; }
+.confirm-box p { font-size:14px; color:var(--text-mid); line-height:1.6; }
+
+/* PASSWORD MODAL */
+.pwd-modal { background:var(--bg2); border:1px solid var(--card-border); border-radius:20px; padding:28px 24px; width:100%; max-width:340px; text-align:center; }
+.pwd-modal h2 { font-family:'Cormorant Garamond',serif; font-size:24px; color:var(--theme-accent); margin-bottom:6px; }
+.pwd-modal p { font-size:13px; color:var(--text-dim); margin-bottom:20px; }
+.pwd-modal input { width:100%; background:rgba(255,255,255,0.07); border:1px solid rgba(201,168,76,0.3); color:var(--text); border-radius:12px; padding:12px 14px; font-size:18px; font-family:'DM Sans',sans-serif; outline:none; text-align:center; letter-spacing:4px; margin-bottom:14px; }
+.pwd-modal input:focus { border-color:var(--theme-accent); }
+.pwd-error { color:var(--red); font-size:13px; margin-bottom:10px; display:none; }
+.pwd-btn { width:100%; background:linear-gradient(135deg,var(--theme-accent),#8a6020); color:#0a0812; border:none; border-radius:12px; padding:13px; font-family:'DM Sans',sans-serif; font-weight:600; font-size:15px; cursor:pointer; }
+.pwd-cancel { background:none; border:none; color:var(--text-dim); font-size:13px; cursor:pointer; margin-top:12px; display:block; width:100%; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-row">
+    <div class="logo">✂ Flash Coiff<span>Réservation en ligne</span></div>
+    <div class="header-btns">
+      <button class="icon-btn" onclick="openAdminGate()" title="Admin">⚙️</button>
+      <button class="icon-btn" onclick="openSettings()" title="Réglages">🎨</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ═══ SCREEN: RÉSERVATION ═══ -->
+<div class="screen active" id="screen-booking">
+
+  <!-- Note importante -->
+  <div class="note-box">
+    <div class="note-title">⚠️ Note importante — Paiement</div>
+    <p><strong>Cash : 25 $</strong> &nbsp;|&nbsp; <strong>Interac : 30 $</strong></p>
+    <p style="margin-top:4px;font-size:13px;color:var(--text-mid)">Durée estimée : 25–30 min par personne</p>
+  </div>
+
+  <!-- Formulaire -->
+  <div class="card">
+    <div class="card-title">Vos informations</div>
+    <div class="row2">
+      <div class="field">
+        <label>Prénom</label>
+        <input type="text" id="firstName" placeholder="Jean">
+      </div>
+      <div class="field">
+        <label>Nom</label>
+        <input type="text" id="lastName" placeholder="Tremblay">
+      </div>
+    </div>
+    <div class="field">
+      <label>Téléphone</label>
+      <input type="tel" id="phone" placeholder="418-000-0000">
+    </div>
+    <div class="field">
+      <label>Nombre de personnes</label>
+      <select id="numPersons" onchange="updateSlots()">
+        <option value="1">1 personne (25–30 min)</option>
+        <option value="2">2 personnes (50–60 min)</option>
+        <option value="3">3 personnes (75–90 min)</option>
+        <option value="4">4 personnes (100–120 min)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Photo de coupe (facultatif)</label>
+      <button class="photo-btn" onclick="document.getElementById('photoInput').click()">
+        📷 Ajouter une photo de coupe
+      </button>
+      <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="previewPhoto(event)">
+      <img id="photoPreview" class="photo-preview">
+    </div>
+    <div class="field">
+      <label>Note (facultatif)</label>
+      <textarea id="note" placeholder="Ex: coupe dégradé, barbe incluse..."></textarea>
+    </div>
+  </div>
+
+  <!-- Date -->
+  <div class="card">
+    <div class="card-title">Choisir une date</div>
+    <div class="date-nav">
+      <button onclick="changeDate(-1)">‹</button>
+      <div class="date-label" id="dateLabel">—</div>
+      <button onclick="changeDate(1)">›</button>
+    </div>
+  </div>
+
+  <!-- Plages horaires -->
+  <div class="card">
+    <div class="card-title">Choisir un horaire</div>
+    <div class="slots-grid" id="slotsGrid">
+      <div class="no-slots">Chargement...</div>
+    </div>
+  </div>
+
+  <!-- Confirmation -->
+  <div class="confirm-box" id="confirmBox">
+    <div class="check">✅</div>
+    <h3>Réservation confirmée !</h3>
+    <p id="confirmText"></p>
+  </div>
+
+  <button class="submit-btn" id="submitBtn" onclick="submitBooking()">Confirmer la réservation</button>
+
+</div>
+
+<!-- ═══ SCREEN: MES RÉSERVATIONS (ADMIN VIEW) ═══ -->
+<div class="screen" id="screen-reservations">
+  <div class="card">
+    <div class="card-title">📋 Réservations reçues</div>
+    <div id="resaList"><div class="no-slots">Aucune réservation pour l'instant.</div></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-item active" id="nav-booking" onclick="switchScreen('booking')">
+    <span class="nav-icon">📅</span>Réserver
+  </button>
+  <button class="nav-item" id="nav-reservations" onclick="switchScreen('reservations')">
+    <span class="nav-icon">📋</span>Réservations
+  </button>
+</div>
+
+<!-- ═══ MODAL: MOT DE PASSE ═══ -->
+<div class="modal-overlay" id="pwdModal">
+  <div class="pwd-modal">
+    <div style="font-size:36px;margin-bottom:10px;">🔐</div>
+    <h2>Accès Admin</h2>
+    <p>Entrez le mot de passe pour accéder au panneau administrateur.</p>
+    <input type="password" id="pwdInput" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkPwd()">
+    <div class="pwd-error" id="pwdError">❌ Mot de passe incorrect</div>
+    <button class="pwd-btn" onclick="checkPwd()">Entrer</button>
+    <button class="pwd-cancel" onclick="closePwd()">Annuler</button>
+  </div>
+</div>
+
+<!-- ═══ MODAL: ADMIN ═══ -->
+<div class="modal-overlay" id="adminModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeAdmin()">✕</button>
+    <h2>⚙️ Panneau Admin</h2>
+
+    <div class="admin-section">
+      <h3>Heures d'ouverture</h3>
+      <div class="time-range">
+        <label>Ouverture</label>
+        <input type="time" id="openTime" value="10:00">
+      </div>
+      <div class="time-range">
+        <label>Fermeture</label>
+        <input type="time" id="closeTime" value="22:00">
+      </div>
+    </div>
+
+    <div class="admin-section">
+      <h3>Jours ouverts</h3>
+      <div class="day-toggle" id="dayToggle">
+        <div class="day-chip active" data-day="0" onclick="toggleDay(this)">Dim</div>
+        <div class="day-chip active" data-day="1" onclick="toggleDay(this)">Lun</div>
+        <div class="day-chip active" data-day="2" onclick="toggleDay(this)">Mar</div>
+        <div class="day-chip active" data-day="3" onclick="toggleDay(this)">Mer</div>
+        <div class="day-chip active" data-day="4" onclick="toggleDay(this)">Jeu</div>
+        <div class="day-chip active" data-day="5" onclick="toggleDay(this)">Ven</div>
+        <div class="day-chip active" data-day="6" onclick="toggleDay(this)">Sam</div>
+      </div>
+    </div>
+
+    <div class="admin-section">
+      <h3>Bloquer des plages horaires</h3>
+      <p style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">Clique sur une heure dans la grille pour la bloquer/débloquer pour la date sélectionnée.</p>
+      <div style="font-size:13px;color:var(--text-mid);margin-bottom:8px;">Date sélectionnée : <span id="adminDateLabel" style="color:var(--theme-accent)">—</span></div>
+      <div class="slots-grid" id="adminSlotsGrid" style="margin-bottom:12px;"></div>
+    </div>
+
+    <div class="admin-section">
+      <h3>Email de notification</h3>
+      <div class="field" style="margin-bottom:8px;">
+        <input type="email" id="adminEmail" placeholder="ton@gmail.com">
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <label>EmailJS Service ID</label>
+        <input type="text" id="ejServiceId" placeholder="service_xxxxxxx">
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <label>EmailJS Template ID</label>
+        <input type="text" id="ejTemplateId" placeholder="template_xxxxxxx">
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <label>EmailJS Public Key</label>
+        <input type="text" id="ejPublicKey" placeholder="xxxxxxxxxxxxxx">
+      </div>
+    </div>
+
+    <div class="admin-section">
+      <h3>Changer le mot de passe admin</h3>
+      <div class="field" style="margin-bottom:8px;">
+        <input type="password" id="newPwd" placeholder="Nouveau mot de passe">
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <input type="password" id="newPwd2" placeholder="Confirmer le mot de passe">
+      </div>
+    </div>
+
+    <button class="admin-btn" onclick="saveAdmin()">💾 Sauvegarder les réglages</button>
+  </div>
+</div>
+
+<!-- ═══ MODAL: SETTINGS ═══ -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeSettings()">✕</button>
+    <h2>🎨 Apparence</h2>
+
+    <div class="admin-section">
+      <h3>Thème de couleur</h3>
+      <div class="theme-grid" id="themeGrid">
+        <div class="theme-option selected" onclick="applyTheme('or')" data-theme="or">
+          <div class="theme-swatch" style="background:#c9a84c;"></div>
+          <div class="theme-name">Or classique</div>
+        </div>
+        <div class="theme-option" onclick="applyTheme('rose')" data-theme="rose">
+          <div class="theme-swatch" style="background:#e8698a;"></div>
+          <div class="theme-name">Rose</div>
+        </div>
+        <div class="theme-option" onclick="applyTheme('bleu')" data-theme="bleu">
+          <div class="theme-swatch" style="background:#5b9cf6;"></div>
+          <div class="theme-name">Bleu acier</div>
+        </div>
+        <div class="theme-option" onclick="applyTheme('vert')" data-theme="vert">
+          <div class="theme-swatch" style="background:#4ecb71;"></div>
+          <div class="theme-name">Vert émeraude</div>
+        </div>
+        <div class="theme-option" onclick="applyTheme('violet')" data-theme="violet">
+          <div class="theme-swatch" style="background:#9b6dff;"></div>
+          <div class="theme-name">Violet</div>
+        </div>
+        <div class="theme-option" onclick="applyTheme('blanc')" data-theme="blanc">
+          <div class="theme-swatch" style="background:#f0e8d0;border:1px solid #333;"></div>
+          <div class="theme-name">Mode clair</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="admin-btn" onclick="closeSettings()">✅ Appliquer</button>
+  </div>
+</div>
+
+<script>
+// ── CONFIG EmailJS ──
+// Rempli via admin panel
+let EJ_SERVICE_ID = '';
+let EJ_TEMPLATE_ID = '';
+let EJ_PUBLIC_KEY = '';
+
+// ── STORAGE ──
+function load(k, def) { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+
+// ── STATE ──
+const DAYS_FR = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+const MONTHS_FR = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+
+let selectedDate = new Date();
+selectedDate.setHours(0,0,0,0);
+let selectedSlot = null;
+
+let settings = load('fc_settings', {
+  openTime: '10:00',
+  closeTime: '22:00',
+  openDays: [0,1,2,3,4,5,6],
+  email: '',
+  ejServiceId: '',
+  ejTemplateId: '',
+  ejPublicKey: '',
+  theme: 'or'
+});
+
+let blockedSlots = load('fc_blocked', {}); // { 'YYYY-MM-DD': ['10:00','10:30',...] }
+let reservations = load('fc_reservations', []); // array of booking objects
+
+// Load EmailJS keys
+EJ_SERVICE_ID = settings.ejServiceId || '';
+EJ_TEMPLATE_ID = settings.ejTemplateId || '';
+EJ_PUBLIC_KEY = settings.ejPublicKey || '';
+if (EJ_PUBLIC_KEY) emailjs.init(EJ_PUBLIC_KEY);
+
+// ── THEMES ──
+const THEMES = {
+  or:     { accent:'#c9a84c', bg:'#0a0812', card:'rgba(255,255,255,0.04)', header:'#120f22', text:'#f0e8d0', textDim:'#7a6a50' },
+  rose:   { accent:'#e8698a', bg:'#120810', card:'rgba(255,255,255,0.04)', header:'#1a0d12', text:'#f0dde4', textDim:'#7a5060' },
+  bleu:   { accent:'#5b9cf6', bg:'#080c14', card:'rgba(255,255,255,0.04)', header:'#0d1220', text:'#d8e8f8', textDim:'#506070' },
+  vert:   { accent:'#4ecb71', bg:'#08120a', card:'rgba(255,255,255,0.04)', header:'#0d1a10', text:'#d8f0de', textDim:'#507060' },
+  violet: { accent:'#9b6dff', bg:'#0a0814', card:'rgba(255,255,255,0.04)', header:'#12101e', text:'#e8d8f8', textDim:'#605070' },
+  blanc:  { accent:'#333', bg:'#f5f0e8', card:'rgba(0,0,0,0.04)', header:'#fff', text:'#1a1a1a', textDim:'#888' },
+};
+
+function applyTheme(name) {
+  const t = THEMES[name] || THEMES.or;
+  const r = document.documentElement.style;
+  r.setProperty('--theme-accent', t.accent);
+  r.setProperty('--theme-bg', t.bg);
+  r.setProperty('--theme-card', t.card);
+  r.setProperty('--theme-header', t.header);
+  r.setProperty('--text', t.text);
+  r.setProperty('--text-dim', t.textDim);
+  document.body.style.background = t.bg;
+  document.querySelectorAll('.theme-option').forEach(el => el.classList.toggle('selected', el.dataset.theme === name));
+  settings.theme = name;
+  save('fc_settings', settings);
+}
+applyTheme(settings.theme || 'or');
+
+// ── SCREEN NAV ──
+function switchScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('nav-' + id).classList.add('active');
+  if (id === 'reservations') renderReservations();
+}
+
+// ── TOAST ──
+function showToast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isError ? ' error' : '') + ' show';
+  setTimeout(() => t.className = 'toast', 2800);
+}
+
+// ── DATE ──
+function fmtDate(d) {
+  return `${DAYS_FR[d.getDay()]} ${d.getDate()} ${MONTHS_FR[d.getMonth()]} ${d.getFullYear()}`;
+}
+function dateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function changeDate(dir) {
+  const nd = new Date(selectedDate);
+  nd.setDate(nd.getDate() + dir);
+  if (nd < new Date().setHours(0,0,0,0) - 86400000) return;
+  selectedDate = nd;
+  selectedSlot = null;
+  updateDateDisplay();
+  updateSlots();
+}
+function updateDateDisplay() {
+  document.getElementById('dateLabel').textContent = fmtDate(selectedDate);
+  document.getElementById('adminDateLabel').textContent = fmtDate(selectedDate);
+}
+
+// ── SLOTS ──
+function getSlotDuration() {
+  const n = parseInt(document.getElementById('numPersons')?.value || 1);
+  return n * 30; // 30 min per person
+}
+
+function generateSlots() {
+  const [oh, om] = settings.openTime.split(':').map(Number);
+  const [ch, cm] = settings.closeTime.split(':').map(Number);
+  const slots = [];
+  let h = oh, m = om;
+  while (h * 60 + m + getSlotDuration() <= ch * 60 + cm) {
+    slots.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`);
+    m += 30;
+    if (m >= 60) { m -= 60; h++; }
+  }
+  return slots;
+}
+
+function isBooked(slot) {
+  const dk = dateKey(selectedDate);
+  const dur = getSlotDuration();
+  const [sh, sm] = slot.split(':').map(Number);
+  const slotStart = sh * 60 + sm;
+  const slotEnd = slotStart + dur;
+  return reservations.some(r => {
+    if (r.date !== dk) return false;
+    const [rh, rm] = r.slot.split(':').map(Number);
+    const rStart = rh * 60 + rm;
+    const rEnd = rStart + (r.persons * 30);
+    return slotStart < rEnd && slotEnd > rStart;
+  });
+}
+
+function isBlocked(slot) {
+  const dk = dateKey(selectedDate);
+  return (blockedSlots[dk] || []).includes(slot);
+}
+
+function isDayOpen() {
+  return settings.openDays.includes(selectedDate.getDay());
+}
+
+function updateSlots() {
+  const grid = document.getElementById('slotsGrid');
+  if (!isDayOpen()) {
+    grid.innerHTML = '<div class="no-slots">Fermé ce jour-là.</div>';
+    return;
+  }
+  const slots = generateSlots();
+  if (slots.length === 0) {
+    grid.innerHTML = '<div class="no-slots">Aucune plage disponible.</div>';
+    return;
+  }
+  grid.innerHTML = slots.map(slot => {
+    const blocked = isBlocked(slot) || isBooked(slot);
+    const sel = slot === selectedSlot;
+    return `<button class="slot-btn ${blocked ? 'unavailable' : ''} ${sel ? 'selected' : ''}"
+      ${blocked ? 'disabled' : `onclick="selectSlot('${slot}')"`}>${slot}</button>`;
+  }).join('');
+}
+
+function selectSlot(slot) {
+  selectedSlot = slot;
+  updateSlots();
+}
+
+// ── PHOTO ──
+function previewPhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const preview = document.getElementById('photoPreview');
+  preview.src = URL.createObjectURL(file);
+  preview.style.display = 'block';
+}
+
+// ── SUBMIT ──
+async function submitBooking() {
+  const firstName = document.getElementById('firstName').value.trim();
+  const lastName = document.getElementById('lastName').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  const persons = document.getElementById('numPersons').value;
+  const note = document.getElementById('note').value.trim();
+
+  if (!firstName || !lastName) { showToast('Entrez votre prénom et nom.', true); return; }
+  if (!phone) { showToast('Entrez votre numéro de téléphone.', true); return; }
+  if (!selectedSlot) { showToast('Choisissez une plage horaire.', true); return; }
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Envoi en cours...';
+
+  const booking = {
+    id: Date.now(),
+    firstName, lastName, phone,
+    persons: parseInt(persons),
+    note,
+    date: dateKey(selectedDate),
+    dateLabel: fmtDate(selectedDate),
+    slot: selectedSlot,
+    createdAt: new Date().toISOString()
+  };
+
+  // Save locally
+  reservations.push(booking);
+  save('fc_reservations', reservations);
+
+  // Send email
+  if (EJ_SERVICE_ID && EJ_TEMPLATE_ID && EJ_PUBLIC_KEY) {
+    try {
+      await emailjs.send(EJ_SERVICE_ID, EJ_TEMPLATE_ID, {
+        to_email: settings.email,
+        client_name: `${firstName} ${lastName}`,
+        client_phone: phone,
+        booking_date: booking.dateLabel,
+        booking_time: selectedSlot,
+        persons: persons,
+        note: note || 'Aucune',
+        duration: `${parseInt(persons) * 30} minutes`
+      });
+    } catch(e) { console.error('Email error:', e); }
+  }
+
+  // Show confirmation
+  const confirmBox = document.getElementById('confirmBox');
+  document.getElementById('confirmText').textContent =
+    `${firstName} ${lastName} — ${booking.dateLabel} à ${selectedSlot} — ${persons} personne(s)`;
+  confirmBox.classList.add('show');
+
+  // Reset form
+  btn.textContent = 'Nouvelle réservation';
+  btn.disabled = false;
+  btn.onclick = () => { location.reload(); };
+
+  selectedSlot = null;
+  showToast('✅ Réservation confirmée !');
+  updateSlots();
+}
+
+// ── MOT DE PASSE ADMIN ──
+const ADMIN_PASSWORD = load('fc_admin_pwd', 'flashcoiff2026');
+let adminUnlocked = false;
+
+function openAdminGate() {
+  if (adminUnlocked) { openAdmin(); return; }
+  document.getElementById('pwdInput').value = '';
+  document.getElementById('pwdError').style.display = 'none';
+  document.getElementById('pwdModal').classList.add('open');
+  setTimeout(() => document.getElementById('pwdInput').focus(), 200);
+}
+function checkPwd() {
+  const val = document.getElementById('pwdInput').value;
+  const stored = load('fc_admin_pwd', 'flashcoiff2026');
+  if (val === stored) {
+    adminUnlocked = true;
+    document.getElementById('pwdModal').classList.remove('open');
+    openAdmin();
+  } else {
+    document.getElementById('pwdError').style.display = 'block';
+    document.getElementById('pwdInput').value = '';
+  }
+}
+function closePwd() {
+  document.getElementById('pwdModal').classList.remove('open');
+}
+
+// ── ADMIN ──
+function openAdmin() {
+  document.getElementById('openTime').value = settings.openTime;
+  document.getElementById('closeTime').value = settings.closeTime;
+  document.getElementById('adminEmail').value = settings.email || '';
+  document.getElementById('ejServiceId').value = settings.ejServiceId || '';
+  document.getElementById('ejTemplateId').value = settings.ejTemplateId || '';
+  document.getElementById('ejPublicKey').value = settings.ejPublicKey || '';
+
+  // Day chips
+  document.querySelectorAll('.day-chip').forEach(chip => {
+    const day = parseInt(chip.dataset.day);
+    chip.classList.toggle('active', settings.openDays.includes(day));
+  });
+
+  updateAdminSlots();
+  updateDateDisplay();
+  document.getElementById('adminModal').classList.add('open');
+}
+function closeAdmin() { document.getElementById('adminModal').classList.remove('open'); }
+
+function toggleDay(el) {
+  el.classList.toggle('active');
+}
+
+function updateAdminSlots() {
+  const grid = document.getElementById('adminSlotsGrid');
+  const slots = generateAllSlots();
+  const dk = dateKey(selectedDate);
+  const blocked = blockedSlots[dk] || [];
+  grid.innerHTML = slots.map(slot => {
+    const isB = blocked.includes(slot);
+    const isRes = isBooked(slot);
+    return `<button class="slot-btn ${isB ? 'unavailable' : ''} ${isRes ? 'unavailable' : ''}"
+      onclick="toggleBlock('${slot}')" title="${isRes ? 'Réservé' : ''}">${slot}${isRes ? '🔒' : ''}</button>`;
+  }).join('');
+}
+
+function generateAllSlots() {
+  const [oh, om] = settings.openTime.split(':').map(Number);
+  const [ch, cm] = settings.closeTime.split(':').map(Number);
+  const slots = [];
+  let h = oh, m = om;
+  while (h * 60 + m < ch * 60 + cm) {
+    slots.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`);
+    m += 30; if (m >= 60) { m -= 60; h++; }
+  }
+  return slots;
+}
+
+function toggleBlock(slot) {
+  const dk = dateKey(selectedDate);
+  if (!blockedSlots[dk]) blockedSlots[dk] = [];
+  const idx = blockedSlots[dk].indexOf(slot);
+  if (idx >= 0) blockedSlots[dk].splice(idx, 1);
+  else blockedSlots[dk].push(slot);
+  save('fc_blocked', blockedSlots);
+  updateAdminSlots();
+  updateSlots();
+}
+
+function saveAdmin() {
+  const openDays = [];
+  document.querySelectorAll('.day-chip.active').forEach(chip => openDays.push(parseInt(chip.dataset.day)));
+  settings.openTime = document.getElementById('openTime').value;
+  settings.closeTime = document.getElementById('closeTime').value;
+  settings.openDays = openDays;
+  settings.email = document.getElementById('adminEmail').value.trim();
+  settings.ejServiceId = document.getElementById('ejServiceId').value.trim();
+  settings.ejTemplateId = document.getElementById('ejTemplateId').value.trim();
+  settings.ejPublicKey = document.getElementById('ejPublicKey').value.trim();
+
+  EJ_SERVICE_ID = settings.ejServiceId;
+  EJ_TEMPLATE_ID = settings.ejTemplateId;
+  EJ_PUBLIC_KEY = settings.ejPublicKey;
+  if (EJ_PUBLIC_KEY) emailjs.init(EJ_PUBLIC_KEY);
+
+  save('fc_settings', settings);
+
+  // Changer mot de passe
+  const np = document.getElementById('newPwd').value;
+  const np2 = document.getElementById('newPwd2').value;
+  if (np && np === np2) {
+    save('fc_admin_pwd', np);
+    showToast('✅ Mot de passe changé !');
+  } else if (np && np !== np2) {
+    showToast('❌ Les mots de passe ne correspondent pas.', true);
+    return;
+  }
+
+  closeAdmin();
+  updateSlots();
+  showToast('✅ Réglages sauvegardés !');
+}
+
+// ── RESERVATIONS LIST ──
+function renderReservations() {
+  const list = document.getElementById('resaList');
+  if (reservations.length === 0) {
+    list.innerHTML = '<div class="no-slots">Aucune réservation pour l\'instant.</div>';
+    return;
+  }
+  const sorted = [...reservations].sort((a,b) => a.date.localeCompare(b.date) || a.slot.localeCompare(b.slot));
+  list.innerHTML = sorted.map(r => `
+    <div class="resa-item">
+      <button class="resa-delete" onclick="deleteResa(${r.id})">✕</button>
+      <div class="resa-name">${r.firstName} ${r.lastName}</div>
+      <div class="resa-time">📅 ${r.dateLabel} à ${r.slot}</div>
+      <div class="resa-detail">📱 ${r.phone} &nbsp;·&nbsp; 👥 ${r.persons} personne(s)</div>
+      ${r.note ? `<div class="resa-detail">💬 ${r.note}</div>` : ''}
+    </div>`).join('');
+}
+
+function deleteResa(id) {
+  reservations = reservations.filter(r => r.id !== id);
+  save('fc_reservations', reservations);
+  renderReservations();
+  showToast('Réservation supprimée.');
+}
+
+// ── SETTINGS ──
+function openSettings() { document.getElementById('settingsModal').classList.add('open'); }
+function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+
+// ── SERVICE WORKER ──
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ── INIT ──
+updateDateDisplay();
+updateSlots();
+</script>
+</body>
+</html>
